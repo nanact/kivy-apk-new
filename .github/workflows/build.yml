@@ -1,3 +1,5 @@
+name: Build Kivy APK
+
 on:
   push:
     branches: [ main ]
@@ -5,27 +7,29 @@ on:
     branches: [ main ]
   schedule:
     - cron: '0 0 1,15 * *'
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Get Date
         id: get-date
-        run: |
-          echo "::set-output name=date::$(/bin/date -u "+%Y%m%d")"
+        run: echo "date=$(date -u '+%Y%m%d')" >> $GITHUB_OUTPUT
         shell: bash
 
       - name: Cache Buildozer global directory
-        uses: actions/cache@v2
+        uses: actions/cache@v4
         with:
           path: .buildozer_global
           key: buildozer-global-${{ hashFiles('buildozer.spec') }}
 
-      - uses: actions/cache@v2
+      - name: Cache Buildozer local directory
+        uses: actions/cache@v4
         with:
           path: .buildozer
           key: ${{ runner.os }}-${{ steps.get-date.outputs.date }}-${{ hashFiles('buildozer.spec') }}
@@ -33,12 +37,14 @@ jobs:
       - name: Build with Buildozer
         uses: ArtemSBulgakov/buildozer-action@v1
         id: buildozer
+        env:
+          USER: root
         with:
           command: echo y | buildozer -v android debug
           buildozer_version: master
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v2
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: package
+          name: Kivy-APK
           path: ${{ steps.buildozer.outputs.filename }}
